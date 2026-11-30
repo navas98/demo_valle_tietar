@@ -1,3 +1,4 @@
+import { fetchFichaPublica } from "./catalogo";
 import { commit, db, newId, now } from "./localDb";
 import type { Database } from "./database.types";
 
@@ -23,13 +24,9 @@ export const MUNICIPIOS_DISPONIBLES = ["Sotillo de la Adrada", "La Adrada"] as c
 
 const clone = <T>(v: T): T => structuredClone(v);
 
-// Listado público: los negocios de ejemplo y los aprobados desde el panel de admin.
-export async function fetchNegocios(): Promise<Negocio[]> {
-  return clone(db().negocios.filter((n) => n.aprobado));
-}
-
 export async function fetchNegocioPorId(id: string): Promise<Negocio | null> {
-  return clone(db().negocios.find((n) => n.id === id) ?? null);
+  const local = db().negocios.find((n) => n.id === id);
+  return local ? clone(local) : fetchFichaPublica(id);
 }
 
 export async function fetchMiNegocio(ownerId: string): Promise<Negocio | null> {
@@ -89,15 +86,16 @@ export async function fetchMisFavoritos(
   userId: string,
 ): Promise<(Favorito & { negocio: Negocio })[]> {
   const d = db();
-  return clone(
-    d.favoritos
-      .filter((f) => f.user_id === userId)
-      .sort((a, b) => b.created_at.localeCompare(a.created_at))
-      .flatMap((f) => {
-        const negocio = d.negocios.find((n) => n.id === f.negocio_id);
-        return negocio ? [{ ...f, negocio }] : [];
-      }),
+  const favoritos = clone(d.favoritos.filter((f) => f.user_id === userId)).sort((a, b) =>
+    b.created_at.localeCompare(a.created_at),
   );
+  const fichas = await Promise.all(
+    favoritos.map(async (favorito) => {
+      const negocio = await fetchNegocioPorId(favorito.negocio_id);
+      return negocio ? { ...favorito, negocio } : null;
+    }),
+  );
+  return fichas.filter((ficha) => ficha !== null);
 }
 
 export async function esFavorito(userId: string, negocioId: string): Promise<boolean> {

@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import p1 from "@/assets/pueblo-1.jpg";
 import p2 from "@/assets/pueblo-2.jpg";
 import p3 from "@/assets/pueblo-3.jpg";
-import { fetchNegocios } from "@/lib/negocios";
+import { apareceEnMunicipio, fetchFichasPublicas } from "@/lib/catalogo";
 import { Reveal } from "./Reveal";
 
 const pueblos = [
@@ -14,8 +14,8 @@ const pueblos = [
 
 export function Pueblos() {
   const { data: negocios = [] } = useQuery({
-    queryKey: ["negocios"],
-    queryFn: fetchNegocios,
+    queryKey: ["catalogo-publico"],
+    queryFn: fetchFichasPublicas,
   });
 
   return (
@@ -40,7 +40,7 @@ export function Pueblos() {
 
         <div className="mt-6 grid gap-5 sm:grid-cols-2">
           {pueblos.map((p, i) => {
-            const totalNegocios = negocios.filter((n) => n.municipio === p.nombre).length;
+            const totalNegocios = negocios.filter((n) => apareceEnMunicipio(n, p.nombre)).length;
             return (
               <Reveal key={p.nombre} delay={i * 80}>
                 <Link

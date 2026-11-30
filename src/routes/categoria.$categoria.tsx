@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft } from "lucide-react";
-import { fetchNegocios } from "@/lib/negocios";
+import { apareceEnMunicipio, fetchFichasPublicas } from "@/lib/catalogo";
 import { Navbar } from "@/components/site/Navbar";
 import { Footer } from "@/components/site/Footer";
 import { NegocioCard } from "@/components/site/NegocioCard";
@@ -54,12 +54,12 @@ function CategoriaPage() {
   const { pueblo } = Route.useSearch();
 
   const { data, isPending, isError } = useQuery({
-    queryKey: ["negocios"],
-    queryFn: fetchNegocios,
+    queryKey: ["catalogo-publico"],
+    queryFn: fetchFichasPublicas,
   });
 
   const negocios = (data ?? []).filter(
-    (n) => n.categoria === categoria && (!pueblo || n.municipio === pueblo),
+    (n) => n.categoria === categoria && (!pueblo || apareceEnMunicipio(n, pueblo)),
   );
   const bgImage = categoriaImages[categoria];
   const descripcion = categoriaDescripciones[categoria];
@@ -126,7 +126,7 @@ function CategoriaPage() {
                       {negocios.length === 1 ? "negocio" : "negocios"}
                     </span>
                   </span>
-                  {negocios.length > 0 && (
+                  {negocios.some((n) => n.abierto !== null) && (
                     <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
                       <span className="size-1.5 rounded-full bg-leaf" aria-hidden="true" />
                       {negocios.filter((n) => n.abierto).length} abiertos ahora

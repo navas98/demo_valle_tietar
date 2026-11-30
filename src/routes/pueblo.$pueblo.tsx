@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, ArrowUpRight, ExternalLink, MapPin, Navigation } from "lucide-react";
-import { fetchNegocios } from "@/lib/negocios";
+import { apareceEnMunicipio, fetchFichasPublicas } from "@/lib/catalogo";
 import { Navbar } from "@/components/site/Navbar";
 import { Footer } from "@/components/site/Footer";
 import { puebloInfo } from "@/lib/pueblos";
@@ -48,11 +48,11 @@ function PuebloPage() {
   const lightbox = useLightbox();
   const fotos = puebloFotos[pueblo] ?? [];
   const { data } = useQuery({
-    queryKey: ["negocios"],
-    queryFn: fetchNegocios,
+    queryKey: ["catalogo-publico"],
+    queryFn: fetchFichasPublicas,
   });
 
-  const negocios = (data ?? []).filter((n) => n.municipio === pueblo);
+  const negocios = (data ?? []).filter((n) => apareceEnMunicipio(n, pueblo));
   const bgImage = puebloImages[pueblo];
   const info = puebloInfo[pueblo];
   const acento = "#c1502e";
@@ -83,7 +83,10 @@ function PuebloPage() {
             {/* Información del pueblo */}
             <section className="animate-in fade-in slide-in-from-bottom-2 overflow-hidden rounded-2xl border border-border bg-card shadow-lift duration-700">
               <div className="p-6 sm:p-10">
-                <p className="text-sm font-bold uppercase tracking-[0.18em]" style={{ color: acento }}>
+                <p
+                  className="text-sm font-bold uppercase tracking-[0.18em]"
+                  style={{ color: acento }}
+                >
                   {info ? `${info.provincia} · ${info.comarca}` : "Pueblo"}
                 </p>
                 <h1 className="mt-3 font-serif text-4xl italic leading-[1.05] sm:text-6xl">
