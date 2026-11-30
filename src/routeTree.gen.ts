@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as CuentaRouteImport } from './routes/cuenta'
+import { Route as IniciarSesionRouteImport } from './routes/iniciar-sesion'
 import { Route as TerminosRouteImport } from './routes/terminos'
 import { Route as CategoriaCategoriaRouteImport } from './routes/categoria.$categoria'
 import { Route as NegocioIdRouteImport } from './routes/negocio.$id'
@@ -30,6 +31,11 @@ const AdminRoute = AdminRouteImport.update({
 const CuentaRoute = CuentaRouteImport.update({
   id: '/cuenta',
   path: '/cuenta',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const IniciarSesionRoute = IniciarSesionRouteImport.update({
+  id: '/iniciar-sesion',
+  path: '/iniciar-sesion',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TerminosRoute = TerminosRouteImport.update({
@@ -57,6 +63,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/cuenta': typeof CuentaRoute
+  '/iniciar-sesion': typeof IniciarSesionRoute
   '/terminos': typeof TerminosRoute
   '/categoria/$categoria': typeof CategoriaCategoriaRoute
   '/negocio/$id': typeof NegocioIdRoute
@@ -66,6 +73,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/cuenta': typeof CuentaRoute
+  '/iniciar-sesion': typeof IniciarSesionRoute
   '/terminos': typeof TerminosRoute
   '/categoria/$categoria': typeof CategoriaCategoriaRoute
   '/negocio/$id': typeof NegocioIdRoute
@@ -76,6 +84,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/cuenta': typeof CuentaRoute
+  '/iniciar-sesion': typeof IniciarSesionRoute
   '/terminos': typeof TerminosRoute
   '/categoria/$categoria': typeof CategoriaCategoriaRoute
   '/negocio/$id': typeof NegocioIdRoute
@@ -87,6 +96,7 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/cuenta'
+    | '/iniciar-sesion'
     | '/terminos'
     | '/categoria/$categoria'
     | '/negocio/$id'
@@ -96,6 +106,7 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/cuenta'
+    | '/iniciar-sesion'
     | '/terminos'
     | '/categoria/$categoria'
     | '/negocio/$id'
@@ -105,6 +116,7 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/cuenta'
+    | '/iniciar-sesion'
     | '/terminos'
     | '/categoria/$categoria'
     | '/negocio/$id'
@@ -115,6 +127,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRoute: typeof AdminRoute
   CuentaRoute: typeof CuentaRoute
+  IniciarSesionRoute: typeof IniciarSesionRoute
   TerminosRoute: typeof TerminosRoute
   CategoriaCategoriaRoute: typeof CategoriaCategoriaRoute
   NegocioIdRoute: typeof NegocioIdRoute
@@ -142,6 +155,13 @@ declare module '@tanstack/react-router' {
       path: '/cuenta'
       fullPath: '/cuenta'
       preLoaderRoute: typeof CuentaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/iniciar-sesion': {
+      id: '/iniciar-sesion'
+      path: '/iniciar-sesion'
+      fullPath: '/iniciar-sesion'
+      preLoaderRoute: typeof IniciarSesionRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/terminos': {
@@ -179,6 +199,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRoute,
   CuentaRoute: CuentaRoute,
+  IniciarSesionRoute: IniciarSesionRoute,
   TerminosRoute: TerminosRoute,
   CategoriaCategoriaRoute: CategoriaCategoriaRoute,
   NegocioIdRoute: NegocioIdRoute,

@@ -16,8 +16,20 @@ function AuthControls({ solid, mobile = false }: { solid: boolean; mobile?: bool
 
   if (loading) return null;
 
-  // Inicio de sesión desactivado por ahora
-  if (!user) return null;
+  if (!user) {
+    return (
+      <Link
+        to="/iniciar-sesion"
+        className={
+          mobile
+            ? "block rounded-lg px-2 py-3 text-sm font-semibold text-foreground hover:bg-secondary"
+            : `text-sm font-semibold transition-opacity hover:opacity-70 ${solid ? "text-foreground" : "text-primary-foreground"}`
+        }
+      >
+        Iniciar sesión
+      </Link>
+    );
+  }
 
   if (mobile) {
     return (
