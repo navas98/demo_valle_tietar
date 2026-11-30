@@ -25,6 +25,17 @@ const cliente = createClient(valleUrl, valleKey, {
   auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
 });
 
+export async function fetchMunicipioPublico(nombre: string) {
+  const { data, error } = await cliente
+    .from("municipios")
+    .select("descripcion,provincia,comunidad_autonoma,web,mapa_url")
+    .eq("nombre", nombre)
+    .limit(1)
+    .maybeSingle();
+  if (error) throw error;
+  return data;
+}
+
 function consultaCatalogo() {
   return cliente
     .from("fichas")

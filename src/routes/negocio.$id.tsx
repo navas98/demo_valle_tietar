@@ -1,6 +1,6 @@
 import { lazy, Suspense } from "react";
 import { createFileRoute, Link, ClientOnly } from "@tanstack/react-router";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
   ArrowLeft,
@@ -17,6 +17,8 @@ import {
   Tag,
 } from "lucide-react";
 import { esFavorito, fetchNegocioPorId, marcarFavorito, quitarFavorito } from "@/lib/negocios";
+import { actualizarFavoritoValle, listarFavoritosValle } from "@/lib/favoritosValle";
+import { useSesionValle } from "@/lib/useSesionValle";
 import { useAuth } from "@/lib/auth";
 import { Navbar } from "@/components/site/Navbar";
 import { Footer } from "@/components/site/Footer";
@@ -31,6 +33,7 @@ export const Route = createFileRoute("/negocio/$id")({
 function NegocioPage() {
   const { id } = Route.useParams();
   const { user } = useAuth();
+  const { session, loading: cargandoSesion } = useSesionValle();
   const queryClient = useQueryClient();
 
   const {
@@ -42,29 +45,38 @@ function NegocioPage() {
     queryFn: () => fetchNegocioPorId(id),
   });
 
-  const { data: favorito } = useQuery({
-    queryKey: ["favorito", id, user?.id],
-    queryFn: () => esFavorito(user!.id, id),
-    enabled: Boolean(user),
+  const fichaSupabase = Boolean(negocio && "municipiosRuta" in negocio);
+  const usuarioValle = fichaSupabase ? session?.user.id : undefined;
+  const usuarioLocal = !fichaSupabase ? user?.id : undefined;
+  const favoritosValle = useQuery({
+    queryKey: ["favoritos-valle", usuarioValle],
+    queryFn: () => listarFavoritosValle(usuarioValle!),
+    enabled: Boolean(usuarioValle),
   });
+  const favoritoLocal = useQuery({
+    queryKey: ["favorito", id, usuarioLocal],
+    queryFn: () => esFavorito(usuarioLocal!, id),
+    enabled: Boolean(usuarioLocal),
+  });
+  const favorito = fichaSupabase
+    ? favoritosValle.data?.some((ficha) => ficha.id === id)
+    : favoritoLocal.data;
 
-  async function toggleFavorito() {
-    if (!user) {
-      toast.error("Inicia sesión para guardar favoritos");
-      return;
-    }
-    try {
-      if (favorito) {
-        await quitarFavorito(user.id, id);
-      } else {
-        await marcarFavorito(user.id, id);
+  const cambiarFavorito = useMutation({
+    mutationFn: async () => {
+      if (usuarioValle) {
+        await actualizarFavoritoValle(usuarioValle, id, !favorito);
+        await queryClient.invalidateQueries({ queryKey: ["favoritos-valle", usuarioValle] });
+      } else if (usuarioLocal) {
+        await (favorito ? quitarFavorito : marcarFavorito)(usuarioLocal, id);
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: ["favorito", id, usuarioLocal] }),
+          queryClient.invalidateQueries({ queryKey: ["mis-favoritos", usuarioLocal] }),
+        ]);
       }
-      await queryClient.invalidateQueries({ queryKey: ["favorito", id, user.id] });
-      await queryClient.invalidateQueries({ queryKey: ["mis-favoritos", user.id] });
-    } catch {
-      toast.error("No se ha podido actualizar tu favorito");
-    }
-  }
+    },
+    onError: () => toast.error("No se ha podido actualizar tu favorito"),
+  });
 
   const lightbox = useLightbox();
   const galeria = negocio
@@ -151,7 +163,16 @@ function NegocioPage() {
                     </p>
                     <button
                       type="button"
-                      onClick={() => void toggleFavorito()}
+                      onClick={() => {
+                        if (usuarioValle || usuarioLocal) cambiarFavorito.mutate();
+                        else toast.error("Inicia sesión para guardar favoritos");
+                      }}
+                      disabled={
+                        cambiarFavorito.isPending ||
+                        (fichaSupabase && cargandoSesion) ||
+                        (Boolean(usuarioValle) && !favoritosValle.isSuccess) ||
+                        (Boolean(usuarioLocal) && !favoritoLocal.isSuccess)
+                      }
                       aria-pressed={Boolean(favorito)}
                       aria-label={favorito ? "Quitar de favoritos" : "Guardar como favorito"}
                       className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm font-semibold transition-colors hover:bg-secondary"

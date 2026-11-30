@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, ArrowUpRight, ExternalLink, MapPin, Navigation } from "lucide-react";
-import { apareceEnMunicipio, fetchFichasPublicas } from "@/lib/catalogo";
+import { apareceEnMunicipio, fetchFichasPublicas, fetchMunicipioPublico } from "@/lib/catalogo";
 import { Navbar } from "@/components/site/Navbar";
 import { Footer } from "@/components/site/Footer";
 import { puebloInfo } from "@/lib/pueblos";
@@ -55,10 +55,15 @@ function PuebloPage() {
   const negocios = (data ?? []).filter((n) => apareceEnMunicipio(n, pueblo));
   const bgImage = puebloImages[pueblo];
   const info = puebloInfo[pueblo];
+  const consultaMunicipio = useQuery({
+    queryKey: ["municipio-publico", pueblo],
+    queryFn: () => fetchMunicipioPublico(pueblo),
+  });
+  const municipio = consultaMunicipio.data;
   const acento = "#c1502e";
-  const mapsUrl = info
-    ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(info.destinoMapa)}`
-    : undefined;
+  const mapsUrl =
+    municipio?.mapa_url ??
+    `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(info?.destinoMapa ?? pueblo)}`;
 
   return (
     <>
@@ -87,25 +92,30 @@ function PuebloPage() {
                   className="text-sm font-bold uppercase tracking-[0.18em]"
                   style={{ color: acento }}
                 >
-                  {info ? `${info.provincia} · ${info.comarca}` : "Pueblo"}
+                  {[municipio?.provincia, info?.comarca].filter(Boolean).join(" · ") || "Pueblo"}
                 </p>
                 <h1 className="mt-3 font-serif text-4xl italic leading-[1.05] sm:text-6xl">
                   {pueblo}
                 </h1>
-                {info && (
-                  <p className="mt-5 max-w-2xl text-lg leading-relaxed text-foreground/80 sm:text-xl">
-                    {info.descripcion}
+                {municipio?.descripcion && (
+                  <p className="mt-5 max-w-2xl whitespace-pre-line text-lg leading-relaxed text-foreground/80 sm:text-xl">
+                    {municipio.descripcion}
+                  </p>
+                )}
+                {consultaMunicipio.isError && (
+                  <p role="alert" className="mt-5 text-sm text-muted-foreground">
+                    No se ha podido cargar la información del pueblo.
                   </p>
                 )}
               </div>
 
-              {info && (
+              {municipio && (
                 <>
                   <dl className="grid grid-cols-2 gap-px border-t border-border bg-border sm:grid-cols-4">
                     {[
-                      ["Provincia", info.provincia],
-                      ["Comunidad", info.comunidad],
-                      ["Comarca", info.comarca],
+                      ["Provincia", municipio.provincia ?? "—"],
+                      ["Comunidad", municipio.comunidad_autonoma ?? "—"],
+                      ["Comarca", info?.comarca ?? "—"],
                       ["Negocios", String(negocios.length)],
                     ].map(([k, v]) => (
                       <div key={k} className="bg-card px-6 py-5 sm:px-8">
@@ -126,7 +136,7 @@ function PuebloPage() {
                         Cómo llegar
                       </h2>
                       <p className="mt-3 flex-1 text-base leading-relaxed text-foreground/75">
-                        {info.comoLlegar}
+                        {info?.comoLlegar}
                       </p>
                       <a
                         href={mapsUrl}
@@ -148,16 +158,18 @@ function PuebloPage() {
                       <p className="mt-3 flex-1 text-base leading-relaxed text-foreground/75">
                         Trámites, agenda, fiestas y avisos oficiales del municipio.
                       </p>
-                      <a
-                        href={info.web}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="mt-5 inline-flex w-fit items-center gap-2 rounded-full border px-5 py-2.5 text-sm font-semibold transition-opacity hover:opacity-70"
-                        style={{ color: acento, borderColor: `${acento}66` }}
-                      >
-                        Web del ayuntamiento
-                        <ExternalLink className="size-4" />
-                      </a>
+                      {municipio.web && (
+                        <a
+                          href={municipio.web}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="mt-5 inline-flex w-fit items-center gap-2 rounded-full border px-5 py-2.5 text-sm font-semibold transition-opacity hover:opacity-70"
+                          style={{ color: acento, borderColor: `${acento}66` }}
+                        >
+                          Web del ayuntamiento
+                          <ExternalLink className="size-4" />
+                        </a>
+                      )}
                     </div>
                   </div>
                 </>

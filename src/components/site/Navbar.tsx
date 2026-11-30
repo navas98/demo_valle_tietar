@@ -1,7 +1,10 @@
 import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { LogOut, Menu, ShieldCheck, UserRound, X } from "lucide-react";
 import { useAuth } from "@/lib/auth";
+import { valleClient } from "@/lib/supabaseValleAuth";
+import { useSesionValle } from "@/lib/useSesionValle";
 
 const links = [
   { label: "Descubre", hash: "descubre" },
@@ -11,12 +14,20 @@ const links = [
   { label: "Ayudar", hash: "ayudar" },
 ];
 
-function AuthControls({ solid, mobile = false }: { solid: boolean; mobile?: boolean }) {
+function AuthControls({
+  solid,
+  mobile = false,
+  nombreValle,
+}: {
+  solid: boolean;
+  mobile?: boolean;
+  nombreValle: string | null;
+}) {
   const { user, profile, loading, signOut } = useAuth();
 
-  if (loading) return null;
+  if (loading && !nombreValle) return null;
 
-  if (!user) {
+  if (nombreValle || !user) {
     return (
       <Link
         to="/iniciar-sesion"
@@ -26,7 +37,7 @@ function AuthControls({ solid, mobile = false }: { solid: boolean; mobile?: bool
             : `text-sm font-semibold transition-opacity hover:opacity-70 ${solid ? "text-foreground" : "text-primary-foreground"}`
         }
       >
-        Iniciar sesión
+        {nombreValle ?? "Iniciar sesión"}
       </Link>
     );
   }
@@ -117,6 +128,24 @@ function AuthControls({ solid, mobile = false }: { solid: boolean; mobile?: bool
 export function Navbar() {
   const [solid, setSolid] = useState(false);
   const [open, setOpen] = useState(false);
+  const { session, loading: cargandoSesionValle } = useSesionValle();
+  const usuarioValle = session?.user;
+  const perfilValle = useQuery({
+    queryKey: ["perfil-valle", usuarioValle?.id],
+    enabled: Boolean(usuarioValle),
+    queryFn: async () => {
+      const { data, error } = await valleClient
+        .from("perfiles")
+        .select("nombre")
+        .eq("id", usuarioValle!.id)
+        .maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+  });
+  const nombreValle = usuarioValle
+    ? perfilValle.data?.nombre?.trim() || usuarioValle.email || "Mi cuenta"
+    : null;
 
   useEffect(() => {
     const onScroll = () => setSolid(window.scrollY > 60);
@@ -161,7 +190,7 @@ export function Navbar() {
         </ul>
 
         <div className="hidden items-center lg:flex">
-          <AuthControls solid={solid} />
+          {!cargandoSesionValle && <AuthControls solid={solid} nombreValle={nombreValle} />}
         </div>
 
         <button
@@ -190,7 +219,7 @@ export function Navbar() {
             ))}
           </ul>
           <div className="mt-4">
-            <AuthControls solid mobile />
+            {!cargandoSesionValle && <AuthControls solid mobile nombreValle={nombreValle} />}
           </div>
         </div>
       )}

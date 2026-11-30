@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
+import { Route as AyuntamientoRouteImport } from './routes/ayuntamiento'
 import { Route as CuentaRouteImport } from './routes/cuenta'
 import { Route as IniciarSesionRouteImport } from './routes/iniciar-sesion'
 import { Route as TerminosRouteImport } from './routes/terminos'
@@ -26,6 +27,11 @@ const IndexRoute = IndexRouteImport.update({
 const AdminRoute = AdminRouteImport.update({
   id: '/admin',
   path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AyuntamientoRoute = AyuntamientoRouteImport.update({
+  id: '/ayuntamiento',
+  path: '/ayuntamiento',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CuentaRoute = CuentaRouteImport.update({
@@ -62,6 +68,7 @@ const PuebloPuebloRoute = PuebloPuebloRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/ayuntamiento': typeof AyuntamientoRoute
   '/cuenta': typeof CuentaRoute
   '/iniciar-sesion': typeof IniciarSesionRoute
   '/terminos': typeof TerminosRoute
@@ -72,6 +79,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/ayuntamiento': typeof AyuntamientoRoute
   '/cuenta': typeof CuentaRoute
   '/iniciar-sesion': typeof IniciarSesionRoute
   '/terminos': typeof TerminosRoute
@@ -83,6 +91,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/ayuntamiento': typeof AyuntamientoRoute
   '/cuenta': typeof CuentaRoute
   '/iniciar-sesion': typeof IniciarSesionRoute
   '/terminos': typeof TerminosRoute
@@ -95,6 +104,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/admin'
+    | '/ayuntamiento'
     | '/cuenta'
     | '/iniciar-sesion'
     | '/terminos'
@@ -105,6 +115,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/admin'
+    | '/ayuntamiento'
     | '/cuenta'
     | '/iniciar-sesion'
     | '/terminos'
@@ -115,6 +126,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/admin'
+    | '/ayuntamiento'
     | '/cuenta'
     | '/iniciar-sesion'
     | '/terminos'
@@ -126,6 +138,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRoute: typeof AdminRoute
+  AyuntamientoRoute: typeof AyuntamientoRoute
   CuentaRoute: typeof CuentaRoute
   IniciarSesionRoute: typeof IniciarSesionRoute
   TerminosRoute: typeof TerminosRoute
@@ -148,6 +161,13 @@ declare module '@tanstack/react-router' {
       path: '/admin'
       fullPath: '/admin'
       preLoaderRoute: typeof AdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ayuntamiento': {
+      id: '/ayuntamiento'
+      path: '/ayuntamiento'
+      fullPath: '/ayuntamiento'
+      preLoaderRoute: typeof AyuntamientoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/cuenta': {
@@ -198,6 +218,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRoute,
+  AyuntamientoRoute: AyuntamientoRoute,
   CuentaRoute: CuentaRoute,
   IniciarSesionRoute: IniciarSesionRoute,
   TerminosRoute: TerminosRoute,

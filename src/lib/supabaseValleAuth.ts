@@ -1,6 +1,10 @@
 import { createClient } from "@supabase/supabase-js";
 import { valleKey, valleUrl } from "./supabaseValleConfig";
 
-export const valleAuth = createClient(valleUrl, valleKey, {
+// Cliente con sesión: las consultas viajan con el usuario autenticado, así que
+// las políticas RLS de Supabase deciden qué puede leer o modificar cada cuenta.
+export const valleClient = createClient(valleUrl, valleKey, {
   auth: { storageKey: "valle-supabase-auth" },
-}).auth;
+});
+
+export const valleAuth = valleClient.auth;
