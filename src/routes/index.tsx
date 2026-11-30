@@ -2,7 +2,6 @@ import { createFileRoute } from "@tanstack/react-router";
 
 import { Navbar } from "@/components/site/Navbar";
 import { Hero } from "@/components/site/Hero";
-import { Proyecto } from "@/components/site/Proyecto";
 import { Explora } from "@/components/site/Explora";
 // Desactivada temporalmente: usa datos de ejemplo desconectados de negocios
 // reales. Se retomará más adelante conectándola a contenido real.
@@ -35,7 +34,6 @@ function Index() {
       <Navbar />
       <main>
         <Hero />
-        <Proyecto />
         <Explora />
         {/* <Historias /> */}
         <Pueblos />

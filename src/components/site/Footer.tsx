@@ -2,7 +2,6 @@ import { Instagram } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 
 const enlaces = [
-  { label: "Proyecto", href: "#proyecto" },
   { label: "Descubre", href: "#descubre" },
   // "Historias" desactivada temporalmente junto con su sección (ver routes/index.tsx).
   // { label: "Historias", href: "#historias" },
