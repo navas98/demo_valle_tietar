@@ -1,19 +1,13 @@
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import type { Session, User } from "@supabase/supabase-js";
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { toast } from "sonner";
-import { supabase } from "./supabase";
+import { commit, db, newId, now } from "./localDb";
 import type { Database } from "./database.types";
 
 export type Profile = Database["public"]["Tables"]["profiles"]["Row"];
 
-const INTENT_KEY = "sotillo_auth_intent";
-
-function isNewAccount(user: User) {
-  if (!user.last_sign_in_at) return true;
-  const created = new Date(user.created_at).getTime();
-  const lastSignIn = new Date(user.last_sign_in_at).getTime();
-  return Math.abs(lastSignIn - created) < 5000;
-}
+// Lo único que la app usa de la sesión: el id y el email del usuario.
+export type User = { id: string; email: string | null };
+export type Session = { user: User };
 
 type AuthContextValue = {
   session: Session | null;
@@ -52,82 +46,71 @@ type AuthContextValue = {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+// Provisional: login simulado en local (sin Supabase ni Google) mientras se
+// rehace el backend. "Registrarse" crea un usuario de prueba en este navegador
+// y "Entrar" vuelve a entrar con el último usuario creado. Todos los usuarios
+// locales son administradores, para poder probar el panel de admin.
+const SESSION_KEY = "valle_local_session";
+
+function sessionFor(profile: Profile): Session {
+  return { user: { id: profile.id, email: profile.email } };
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
   const [termsIntent, setTermsIntent] = useState<"register" | null>(null);
 
-  const handledSignIn = useRef(false);
-
-  useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session);
-      setLoading(false);
-    });
-
-    const { data: subscription } = supabase.auth.onAuthStateChange((event, newSession) => {
-      setSession(newSession);
-
-      if (event !== "SIGNED_IN" || !newSession?.user || handledSignIn.current) return;
-      handledSignIn.current = true;
-
-      const intent = localStorage.getItem(INTENT_KEY) as "login" | "register" | null;
-      localStorage.removeItem(INTENT_KEY);
-
-      if (intent === "login" && isNewAccount(newSession.user)) {
-        supabase.auth.signOut().then(() => {
-          toast.error("No tienes cuenta todavía", {
-            description: "Regístrate primero para poder entrar.",
-          });
-          handledSignIn.current = false;
-        });
-      }
-    });
-
-    return () => subscription.subscription.unsubscribe();
-  }, []);
-
-  useEffect(() => {
-    if (!session?.user) {
-      setProfile(null);
-      return;
-    }
-
-    let cancelled = false;
-    supabase
-      .from("profiles")
-      .select("*")
-      .eq("id", session.user.id)
-      .single()
-      .then(({ data }) => {
-        if (!cancelled) setProfile(data);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [session?.user]);
-
-  async function startGoogleOAuth(intent: "login" | "register") {
-    localStorage.setItem(INTENT_KEY, intent);
-    await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: {
-        redirectTo: window.location.origin,
-        queryParams: { prompt: "select_account" },
-      },
-    });
+  function signInAs(p: Profile | null) {
+    if (p) localStorage.setItem(SESSION_KEY, p.id);
+    else localStorage.removeItem(SESSION_KEY);
+    setSession(p ? sessionFor(p) : null);
+    setProfile(p ? structuredClone(p) : null);
   }
 
-  // El registro (y el alta de negocio, que también registra) exige aceptar los
-  // Términos antes de nada. El inicio de sesión de una cuenta ya existente no.
+  useEffect(() => {
+    const id = localStorage.getItem(SESSION_KEY);
+    const p = id ? db().profiles.find((x) => x.id === id) : undefined;
+    signInAs(p ?? null);
+    setLoading(false);
+  }, []);
+
+  function createLocalUser(): Profile {
+    const d = db();
+    const n = d.profiles.length + 1;
+    const p: Profile = {
+      id: newId(),
+      nombre: `Usuario de prueba ${n}`,
+      avatar_url: null,
+      role: null,
+      distintivo: false,
+      municipio: null,
+      es_admin: true,
+      fecha_nacimiento: null,
+      pueblo_interes: null,
+      interes_principal: null,
+      email: `usuario${n}@prueba.local`,
+      created_at: now(),
+    };
+    d.profiles.push(p);
+    commit();
+    return p;
+  }
+
   function requestSignIn(intent: "login" | "register") {
-    if (intent === "login") {
-      void startGoogleOAuth("login");
+    if (intent === "register") {
+      setTermsIntent("register");
       return;
     }
-    setTermsIntent("register");
+    const ultimo = [...db().profiles].sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
+    if (!ultimo) {
+      toast.error("No tienes cuenta todavía", {
+        description: "Regístrate primero para poder entrar.",
+      });
+      return;
+    }
+    signInAs(ultimo);
   }
 
   function cancelTerms() {
@@ -137,11 +120,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   async function confirmTerms() {
     if (!termsIntent) return;
     setTermsIntent(null);
-    await startGoogleOAuth("register");
+    signInAs(createLocalUser());
   }
 
   async function signOut() {
-    await supabase.auth.signOut();
+    signInAs(null);
+  }
+
+  function patchProfile(updates: Partial<Profile>) {
+    if (!session?.user) return;
+    const p = db().profiles.find((x) => x.id === session.user.id);
+    if (!p) return;
+    Object.assign(p, updates);
+    commit();
+    setProfile(structuredClone(p));
   }
 
   async function updateProfile(
@@ -157,26 +149,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       >
     >,
   ) {
-    if (!session?.user) return;
-    const { data, error } = await supabase
-      .from("profiles")
-      .update(updates)
-      .eq("id", session.user.id)
-      .select("*")
-      .single();
-    if (error) throw error;
-    if (data) setProfile(data);
+    patchProfile(updates);
   }
 
   async function setRole(role: "cliente" | "comercio") {
-    if (!session?.user) return;
-    const { data } = await supabase
-      .from("profiles")
-      .update({ role })
-      .eq("id", session.user.id)
-      .select("*")
-      .single();
-    if (data) setProfile(data);
+    patchProfile({ role });
   }
 
   return (

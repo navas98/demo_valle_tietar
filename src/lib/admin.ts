@@ -1,25 +1,24 @@
-import { supabase } from "./supabase";
+import { commit, db } from "./localDb";
 import type { Database } from "./database.types";
 
 export type Profile = Database["public"]["Tables"]["profiles"]["Row"];
 
-// Gracias a RLS, esto solo devuelve algo si quien pregunta es administrador.
+// Provisional: datos locales (ver ./localDb) mientras se rehace el backend.
+// Sin backend no hay control de permisos: cualquiera que llegue al panel ve esto.
 export async function fetchUsuariosAdmin(): Promise<Profile[]> {
-  const { data, error } = await supabase
-    .from("profiles")
-    .select("*")
-    .order("created_at", { ascending: false });
-  if (error) throw error;
-  return data;
+  return structuredClone(db().profiles).sort((a, b) => b.created_at.localeCompare(a.created_at));
 }
 
-// Borra la cuenta por completo (auth.users), arrastrando en cascada su
-// perfil, su negocio y sus favoritos. Solo funciona si quien llama es
-// administrador (lo comprueba la Edge Function con la service role key).
+// Borra el perfil y, en cascada, su negocio y sus favoritos.
 export async function eliminarUsuario(userId: string): Promise<void> {
-  const { data, error } = await supabase.functions.invoke<{ error?: string }>("eliminar-usuario", {
-    body: { userId },
-  });
-  if (error) throw error;
-  if (data?.error) throw new Error(data.error);
+  const d = db();
+  const negociosDelUsuario = new Set(
+    d.negocios.filter((n) => n.owner_id === userId).map((n) => n.id),
+  );
+  d.profiles = d.profiles.filter((p) => p.id !== userId);
+  d.negocios = d.negocios.filter((n) => n.owner_id !== userId);
+  d.favoritos = d.favoritos.filter(
+    (f) => f.user_id !== userId && !negociosDelUsuario.has(f.negocio_id),
+  );
+  commit();
 }
