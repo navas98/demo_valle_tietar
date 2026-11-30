@@ -20,7 +20,7 @@ const acciones = [
 const beneficios = [
   "Difunde la agenda, las fiestas y los avisos de tu municipio",
   "Da visibilidad a tu pueblo ante quienes visitan el Valle",
-  "Sin coste para el ayuntamiento",
+  
 ];
 
 function AyuntamientoCta() {
