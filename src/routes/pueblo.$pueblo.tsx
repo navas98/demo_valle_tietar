@@ -82,87 +82,82 @@ function PuebloPage() {
             </Link>
             {/* Información del pueblo */}
             <section className="animate-in fade-in slide-in-from-bottom-2 overflow-hidden rounded-2xl border border-border bg-card shadow-lift duration-700">
-              <div className="p-6 sm:p-8">
-                <span
-                  className="inline-flex items-center rounded-full border px-3 py-1 text-xs font-bold uppercase tracking-[0.18em]"
-                  style={{
-                    color: acento,
-                    borderColor: `${acento}55`,
-                    backgroundColor: `${acento}14`,
-                  }}
-                >
-                  Pueblo
-                </span>
-                <h1 className="mt-5 font-serif text-4xl italic leading-[1.05] sm:text-5xl">
+              <div className="p-6 sm:p-10">
+                <p className="text-sm font-bold uppercase tracking-[0.18em]" style={{ color: acento }}>
+                  {info ? `${info.provincia} · ${info.comarca}` : "Pueblo"}
+                </p>
+                <h1 className="mt-3 font-serif text-4xl italic leading-[1.05] sm:text-6xl">
                   {pueblo}
                 </h1>
                 {info && (
-                  <p className="mt-4 max-w-xl text-base leading-relaxed text-muted-foreground">
+                  <p className="mt-5 max-w-2xl text-lg leading-relaxed text-foreground/80 sm:text-xl">
                     {info.descripcion}
                   </p>
                 )}
               </div>
 
               {info && (
-                <div className="grid gap-px border-t border-border bg-border sm:grid-cols-3">
-                  <div className="bg-card p-6 sm:p-8">
-                    <h2 className="text-xs font-bold uppercase tracking-[0.18em] text-muted-foreground">
-                      Información básica
-                    </h2>
-                    <dl className="mt-4 grid gap-2 text-sm">
-                      {[
-                        ["Provincia", info.provincia],
-                        ["Comunidad", info.comunidad],
-                        ["Comarca", info.comarca],
-                        ["Negocios", String(negocios.length)],
-                      ].map(([k, v]) => (
-                        <div key={k} className="flex justify-between gap-4">
-                          <dt className="text-muted-foreground">{k}</dt>
-                          <dd className="font-semibold">{v}</dd>
-                        </div>
-                      ))}
-                    </dl>
-                  </div>
+                <>
+                  <dl className="grid grid-cols-2 gap-px border-t border-border bg-border sm:grid-cols-4">
+                    {[
+                      ["Provincia", info.provincia],
+                      ["Comunidad", info.comunidad],
+                      ["Comarca", info.comarca],
+                      ["Negocios", String(negocios.length)],
+                    ].map(([k, v]) => (
+                      <div key={k} className="bg-card px-6 py-5 sm:px-8">
+                        <dt className="text-xs font-bold uppercase tracking-[0.18em] text-muted-foreground">
+                          {k}
+                        </dt>
+                        <dd className="mt-1.5 font-serif text-xl font-semibold leading-tight sm:text-2xl">
+                          {v}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
 
-                  <div className="bg-card p-6 sm:p-8">
-                    <h2 className="text-xs font-bold uppercase tracking-[0.18em] text-muted-foreground">
-                      Cómo llegar
-                    </h2>
-                    <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
-                      {info.comoLlegar}
-                    </p>
-                    <a
-                      href={mapsUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="mt-4 inline-flex items-center gap-2 text-sm font-semibold transition-opacity hover:opacity-70"
-                      style={{ color: acento }}
-                    >
-                      <Navigation className="size-4" />
-                      Abrir en Google Maps
-                    </a>
-                  </div>
+                  <div className="grid gap-px border-t border-border bg-border sm:grid-cols-2">
+                    <div className="flex flex-col bg-card p-6 sm:p-8">
+                      <h2 className="flex items-center gap-2 font-serif text-xl font-semibold">
+                        <Navigation className="size-5" style={{ color: acento }} />
+                        Cómo llegar
+                      </h2>
+                      <p className="mt-3 flex-1 text-base leading-relaxed text-foreground/75">
+                        {info.comoLlegar}
+                      </p>
+                      <a
+                        href={mapsUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="mt-5 inline-flex w-fit items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-85"
+                        style={{ backgroundColor: acento }}
+                      >
+                        Abrir en Google Maps
+                        <ArrowUpRight className="size-4" />
+                      </a>
+                    </div>
 
-                  <div className="bg-card p-6 sm:p-8">
-                    <h2 className="text-xs font-bold uppercase tracking-[0.18em] text-muted-foreground">
-                      Ayuntamiento
-                    </h2>
-                    <p className="mt-4 flex items-start gap-2 text-sm leading-relaxed text-muted-foreground">
-                      <MapPin className="mt-0.5 size-4 shrink-0" />
-                      Trámites, agenda, fiestas y avisos oficiales del municipio.
-                    </p>
-                    <a
-                      href={info.web}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="mt-4 inline-flex items-center gap-2 text-sm font-semibold transition-opacity hover:opacity-70"
-                      style={{ color: acento }}
-                    >
-                      <ExternalLink className="size-4" />
-                      Web del ayuntamiento
-                    </a>
+                    <div className="flex flex-col bg-card p-6 sm:p-8">
+                      <h2 className="flex items-center gap-2 font-serif text-xl font-semibold">
+                        <MapPin className="size-5" style={{ color: acento }} />
+                        Ayuntamiento
+                      </h2>
+                      <p className="mt-3 flex-1 text-base leading-relaxed text-foreground/75">
+                        Trámites, agenda, fiestas y avisos oficiales del municipio.
+                      </p>
+                      <a
+                        href={info.web}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="mt-5 inline-flex w-fit items-center gap-2 rounded-full border px-5 py-2.5 text-sm font-semibold transition-opacity hover:opacity-70"
+                        style={{ color: acento, borderColor: `${acento}66` }}
+                      >
+                        Web del ayuntamiento
+                        <ExternalLink className="size-4" />
+                      </a>
+                    </div>
                   </div>
-                </div>
+                </>
               )}
             </section>
           </div>
