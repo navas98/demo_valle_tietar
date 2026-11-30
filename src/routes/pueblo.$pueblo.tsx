@@ -164,7 +164,7 @@ function PuebloPage() {
         </div>
 
         {/* Sección 2: descubre, a pantalla completa */}
-        <div className="relative flex min-h-screen flex-col justify-center bg-[oklch(0.14_0.02_60)] py-20">
+        <div className="relative flex min-h-screen flex-col justify-center bg-[oklch(0.14_0.02_60/0.82)] py-20 backdrop-blur-sm">
           <div className="container-page">
             <div className="mx-auto w-full max-w-5xl">
               {/* Categorías del pueblo */}
