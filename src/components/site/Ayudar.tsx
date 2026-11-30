@@ -1,13 +1,15 @@
 import { Check } from "lucide-react";
-import { Link } from "@tanstack/react-router";
 import apicultor from "@/assets/hist-2.jpg";
-import { useAuth } from "@/lib/auth";
 import { Reveal } from "./Reveal";
 
 const acciones = [
   { n: "01", t: "Ven", d: "Visita el Valle." },
-  { n: "02", t: "Descubre", d: "Conoce lugares nuevos." },
-  { n: "03", t: "Consume local", d: "Compra, come y duerme en negocios de la zona." },
+  { n: "02", t: "Descubre", d: "Conoce los pueblos, su patrimonio y sus rincones." },
+  {
+    n: "03",
+    t: "Participa",
+    d: "Acude a las fiestas y actividades que organizan los ayuntamientos.",
+  },
   {
     n: "04",
     t: "Comparte",
@@ -16,24 +18,22 @@ const acciones = [
 ];
 
 const beneficios = [
-  "Aparece en el listado y en el mapa",
-  "Cuenta tu historia a tu manera",
-  "Sin cuotas ni permanencia",
+  "Difunde la agenda, las fiestas y los avisos de tu municipio",
+  "Da visibilidad a tu pueblo ante quienes visitan el Valle",
+  "Sin coste para el ayuntamiento",
 ];
 
-function NegocioCta() {
-  const { user } = useAuth();
-
+function AyuntamientoCta() {
   return (
     <div className="relative flex h-full flex-col justify-center overflow-hidden bg-[linear-gradient(135deg,#d97042_0%,#c1502e_55%,#9c3f22_100%)] px-8 py-16 text-accent-foreground sm:px-12 lg:py-0">
       <span className="w-fit rounded-full border border-accent-foreground/35 bg-ink/15 px-3 py-1 text-xs font-bold uppercase tracking-widest">
-        Para negocios
+        Para ayuntamientos
       </span>
       <h3 className="mt-5 max-w-xs font-serif text-3xl font-semibold leading-[1.1] sm:text-4xl">
-        ¿Tienes un negocio en el Valle?
+        ¿Eres un ayuntamiento del Valle?
       </h3>
       <p className="mt-4 max-w-sm text-[0.95rem] leading-relaxed text-accent-foreground/90">
-        Súmate gratis y llega a quienes buscan dónde comer, dormir o comprar en la zona.
+        Suma tu municipio y ayuda a que vecinos y visitantes conozcan lo que ocurre en tu pueblo.
       </p>
 
       <ul className="mt-7 flex flex-col gap-3">
@@ -44,15 +44,6 @@ function NegocioCta() {
           </li>
         ))}
       </ul>
-
-      {user && (
-        <Link
-          to="/cuenta"
-          className="mt-9 w-fit rounded-lg bg-ink px-7 py-4 text-sm font-bold text-accent-foreground shadow-lift transition-colors hover:bg-ink/90"
-        >
-          Da de alta tu negocio
-        </Link>
-      )}
     </div>
   );
 }
@@ -95,7 +86,7 @@ export function Ayudar() {
       </div>
 
       <Reveal delay={80} className="lg:w-[38%] lg:shrink-0">
-        <NegocioCta />
+        <AyuntamientoCta />
       </Reveal>
     </section>
   );
