@@ -1,18 +1,13 @@
 import heroPoster from "@/assets/hero-valle.jpg";
-import heroVideo from "@/assets/hero-valle.mp4.asset.json";
 
 export function Hero() {
   return (
     <section id="top" className="relative flex min-h-screen items-end overflow-hidden">
-      <video
-        className="absolute inset-0 size-full object-cover"
-        src={heroVideo.url}
-        poster={heroPoster}
-        autoPlay
-        muted
-        loop
-        playsInline
-        aria-hidden="true"
+      <img
+        className="absolute inset-0 size-full object-cover motion-safe:animate-[portada-panoramica_22s_ease-in-out_infinite_alternate]"
+        src={heroPoster}
+        alt=""
+        fetchPriority="high"
       />
       <div className="absolute inset-0 bg-[linear-gradient(to_top,oklch(0.19_0.012_120/0.82),oklch(0.19_0.012_120/0.35)_55%,oklch(0.19_0.012_120/0.45))]" />
 
@@ -22,8 +17,8 @@ export function Hero() {
           Salvar el valle.
         </h1>
         <p className="mt-7 max-w-xl text-lg leading-relaxed text-primary-foreground/85 sm:text-xl">
-          Pueblos, bosques y negocios de siempre. Visítalos, consume local, y ayuda a que el
-          Valle siga en pie.
+          Pueblos, bosques y negocios de siempre. Visítalos, consume local, y ayuda a que el Valle
+          siga en pie.
         </p>
 
         <div className="mt-9 flex flex-wrap items-center gap-6">

@@ -170,3 +170,13 @@
     transition: none;
   }
 }
+
+
+@keyframes portada-panoramica {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.08);
+  }
+}
