@@ -44,18 +44,23 @@ export const Route = createFileRoute("/categoria/$categoria")({
   head: ({ params }) => ({
     meta: [{ title: `${params.categoria} — Salvar el valle` }],
   }),
+  validateSearch: (search: Record<string, unknown>): { pueblo?: string } =>
+    typeof search["pueblo"] === "string" && search["pueblo"] ? { pueblo: search["pueblo"] } : {},
   component: CategoriaPage,
 });
 
 function CategoriaPage() {
   const { categoria } = Route.useParams();
+  const { pueblo } = Route.useSearch();
 
   const { data, isPending, isError } = useQuery({
     queryKey: ["negocios"],
     queryFn: fetchNegocios,
   });
 
-  const negocios = (data ?? []).filter((n) => n.categoria === categoria);
+  const negocios = (data ?? []).filter(
+    (n) => n.categoria === categoria && (!pueblo || n.municipio === pueblo),
+  );
   const bgImage = categoriaImages[categoria];
   const descripcion = categoriaDescripciones[categoria];
   const acento = categoriaAcentos[categoria] ?? "#c1502e";
@@ -70,14 +75,25 @@ function CategoriaPage() {
         <div className="fixed inset-0 -z-10 bg-[oklch(0.14_0.02_60/0.45)]" />
 
         <div className="container-page relative pt-24 sm:pt-28">
-          <Link
-            to="/"
-            hash="descubre"
-            className="mx-auto flex max-w-5xl items-center gap-2 text-sm font-semibold text-primary-foreground/90 transition-opacity hover:opacity-70"
-          >
-            <ArrowLeft className="size-4" />
-            Volver a explorar el Valle
-          </Link>
+          {pueblo ? (
+            <Link
+              to="/pueblo/$pueblo"
+              params={{ pueblo }}
+              className="mx-auto flex max-w-5xl items-center gap-2 text-sm font-semibold text-primary-foreground/90 transition-opacity hover:opacity-70"
+            >
+              <ArrowLeft className="size-4" />
+              Volver a {pueblo}
+            </Link>
+          ) : (
+            <Link
+              to="/"
+              hash="descubre"
+              className="mx-auto flex max-w-5xl items-center gap-2 text-sm font-semibold text-primary-foreground/90 transition-opacity hover:opacity-70"
+            >
+              <ArrowLeft className="size-4" />
+              Volver a explorar el Valle
+            </Link>
+          )}
         </div>
 
         <div className="container-page pb-24 pt-10 sm:pt-16">
@@ -95,6 +111,7 @@ function CategoriaPage() {
               </span>
               <h1 className="mt-5 font-serif text-4xl italic leading-[1.05] sm:text-5xl">
                 {categoria}
+                {pueblo && <span className="text-muted-foreground"> en {pueblo}</span>}
               </h1>
               {descripcion && (
                 <p className="mt-4 max-w-md text-base leading-relaxed text-muted-foreground">
@@ -136,7 +153,8 @@ function CategoriaPage() {
 
               {!isPending && !isError && negocios.length === 0 && (
                 <p className="text-sm text-muted-foreground">
-                  Todavía no hay negocios registrados en "{categoria}". ¡Vuelve pronto!
+                  Todavía no hay negocios registrados en "{categoria}"
+                  {pueblo ? ` en ${pueblo}` : ""}. ¡Vuelve pronto!
                 </p>
               )}
 

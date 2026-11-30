@@ -22,7 +22,7 @@ export function Explora() {
   return (
     <section
       id="descubre"
-      className="relative flex flex-col justify-center overflow-hidden py-20 text-primary-foreground sm:py-24"
+      className="relative flex min-h-screen flex-col justify-center overflow-hidden py-20 text-primary-foreground sm:py-24"
     >
       <img
         src={mapa}

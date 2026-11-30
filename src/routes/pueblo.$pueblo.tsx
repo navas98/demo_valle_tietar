@@ -1,23 +1,39 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, ExternalLink, MapPin, Navigation } from "lucide-react";
 import { fetchNegocios } from "@/lib/negocios";
 import { Navbar } from "@/components/site/Navbar";
 import { Footer } from "@/components/site/Footer";
-import { NegocioCard } from "@/components/site/NegocioCard";
+import { puebloInfo } from "@/lib/pueblos";
+import comer from "@/assets/cat-comer.jpg";
+import dormir from "@/assets/cat-dormir.jpg";
+import hacer from "@/assets/cat-hacer.jpg";
+import comercio from "@/assets/cat-comercio.jpg";
+import naturaleza from "@/assets/cat-naturaleza.jpg";
 import p1 from "@/assets/pueblo-1.jpg";
+import p2 from "@/assets/pueblo-2.jpg";
 import p3 from "@/assets/pueblo-3.jpg";
+import { Lightbox, useLightbox } from "@/components/site/Lightbox";
 
 const puebloImages: Record<string, string> = {
   "Sotillo de la Adrada": p1,
   "La Adrada": p3,
 };
 
-const puebloDescripciones: Record<string, string> = {
-  "Sotillo de la Adrada":
-    "El corazón del Valle: negocios, naturaleza y vida de pueblo todo el año.",
-  "La Adrada": "Historia, castillo y comercio local al pie de la sierra.",
+// Fotos de cada pueblo (provisionales: sustituir por fotos reales de cada uno).
+const puebloFotos: Record<string, string[]> = {
+  "Sotillo de la Adrada": [p1, p2, p3],
+  "La Adrada": [p3, p1, p2],
 };
+
+const categorias = [
+  { name: "Naturaleza", img: naturaleza, accent: "#4c6a3f" },
+  { name: "Comer", img: comer, accent: "#c1502e" },
+  { name: "Dormir", img: dormir, accent: "#b9902e" },
+  { name: "Qué hacer", img: hacer, accent: "#4c6a3f" },
+  { name: "Comercio local", img: comercio, accent: "#b9902e" },
+  { name: "Fotos", img: p2, accent: "#c1502e" },
+];
 
 export const Route = createFileRoute("/pueblo/$pueblo")({
   head: ({ params }) => ({
@@ -29,15 +45,20 @@ export const Route = createFileRoute("/pueblo/$pueblo")({
 function PuebloPage() {
   const { pueblo } = Route.useParams();
 
-  const { data, isPending, isError } = useQuery({
+  const lightbox = useLightbox();
+  const fotos = puebloFotos[pueblo] ?? [];
+  const { data } = useQuery({
     queryKey: ["negocios"],
     queryFn: fetchNegocios,
   });
 
   const negocios = (data ?? []).filter((n) => n.municipio === pueblo);
   const bgImage = puebloImages[pueblo];
-  const descripcion = puebloDescripciones[pueblo];
+  const info = puebloInfo[pueblo];
   const acento = "#c1502e";
+  const mapsUrl = info
+    ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(info.destinoMapa)}`
+    : undefined;
 
   return (
     <>
@@ -48,73 +69,170 @@ function PuebloPage() {
         )}
         <div className="fixed inset-0 -z-10 bg-[oklch(0.14_0.02_60/0.45)]" />
 
-        <div className="container-page relative pt-24 sm:pt-28">
-          <Link
-            to="/"
-            hash="pueblos"
-            className="mx-auto flex max-w-5xl items-center gap-2 text-sm font-semibold text-primary-foreground/90 transition-opacity hover:opacity-70"
-          >
-            <ArrowLeft className="size-4" />
-            Volver a los pueblos
-          </Link>
+        {/* Sección 1: información del pueblo, a pantalla completa */}
+        <div className="container-page flex min-h-screen flex-col justify-center pb-16 pt-24 sm:pt-28">
+          <div className="mx-auto flex w-full max-w-5xl flex-col gap-8">
+            <Link
+              to="/"
+              hash="pueblos"
+              className="flex items-center gap-2 text-sm font-semibold text-primary-foreground/90 transition-opacity hover:opacity-70"
+            >
+              <ArrowLeft className="size-4" />
+              Volver a los pueblos
+            </Link>
+            {/* Información del pueblo */}
+            <section className="animate-in fade-in slide-in-from-bottom-2 overflow-hidden rounded-2xl border border-border bg-card shadow-lift duration-700">
+              <div className="p-6 sm:p-8">
+                <span
+                  className="inline-flex items-center rounded-full border px-3 py-1 text-xs font-bold uppercase tracking-[0.18em]"
+                  style={{
+                    color: acento,
+                    borderColor: `${acento}55`,
+                    backgroundColor: `${acento}14`,
+                  }}
+                >
+                  Pueblo
+                </span>
+                <h1 className="mt-5 font-serif text-4xl italic leading-[1.05] sm:text-5xl">
+                  {pueblo}
+                </h1>
+                {info && (
+                  <p className="mt-4 max-w-xl text-base leading-relaxed text-muted-foreground">
+                    {info.descripcion}
+                  </p>
+                )}
+              </div>
+
+              {info && (
+                <div className="grid gap-px border-t border-border bg-border sm:grid-cols-3">
+                  <div className="bg-card p-6 sm:p-8">
+                    <h2 className="text-xs font-bold uppercase tracking-[0.18em] text-muted-foreground">
+                      Información básica
+                    </h2>
+                    <dl className="mt-4 grid gap-2 text-sm">
+                      {[
+                        ["Provincia", info.provincia],
+                        ["Comunidad", info.comunidad],
+                        ["Comarca", info.comarca],
+                        ["Negocios", String(negocios.length)],
+                      ].map(([k, v]) => (
+                        <div key={k} className="flex justify-between gap-4">
+                          <dt className="text-muted-foreground">{k}</dt>
+                          <dd className="font-semibold">{v}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </div>
+
+                  <div className="bg-card p-6 sm:p-8">
+                    <h2 className="text-xs font-bold uppercase tracking-[0.18em] text-muted-foreground">
+                      Cómo llegar
+                    </h2>
+                    <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
+                      {info.comoLlegar}
+                    </p>
+                    <a
+                      href={mapsUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-4 inline-flex items-center gap-2 text-sm font-semibold transition-opacity hover:opacity-70"
+                      style={{ color: acento }}
+                    >
+                      <Navigation className="size-4" />
+                      Abrir en Google Maps
+                    </a>
+                  </div>
+
+                  <div className="bg-card p-6 sm:p-8">
+                    <h2 className="text-xs font-bold uppercase tracking-[0.18em] text-muted-foreground">
+                      Ayuntamiento
+                    </h2>
+                    <p className="mt-4 flex items-start gap-2 text-sm leading-relaxed text-muted-foreground">
+                      <MapPin className="mt-0.5 size-4 shrink-0" />
+                      Trámites, agenda, fiestas y avisos oficiales del municipio.
+                    </p>
+                    <a
+                      href={info.web}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-4 inline-flex items-center gap-2 text-sm font-semibold transition-opacity hover:opacity-70"
+                      style={{ color: acento }}
+                    >
+                      <ExternalLink className="size-4" />
+                      Web del ayuntamiento
+                    </a>
+                  </div>
+                </div>
+              )}
+            </section>
+          </div>
         </div>
 
-        <div className="container-page pb-24 pt-10 sm:pt-16">
-          <div className="mx-auto max-w-5xl animate-in fade-in slide-in-from-bottom-2 overflow-hidden rounded-2xl border border-border bg-card shadow-lift duration-700">
-            <div className="p-6 sm:p-8">
-              <span
-                className="inline-flex items-center rounded-full border px-3 py-1 text-xs font-bold uppercase tracking-[0.18em]"
-                style={{
-                  color: acento,
-                  borderColor: `${acento}55`,
-                  backgroundColor: `${acento}14`,
-                }}
-              >
-                Pueblo
-              </span>
-              <h1 className="mt-5 font-serif text-4xl italic leading-[1.05] sm:text-5xl">
-                {pueblo}
-              </h1>
-              {descripcion && (
-                <p className="mt-4 max-w-md text-base leading-relaxed text-muted-foreground">
-                  {descripcion}
-                </p>
-              )}
-              <p className="mt-4 text-sm text-muted-foreground">
-                {isPending
-                  ? "Cargando…"
-                  : `${negocios.length} ${negocios.length === 1 ? "negocio" : "negocios"} en ${pueblo}`}
-              </p>
-            </div>
-
-            <div className="border-t border-border p-6 sm:p-8">
-              {isError && (
-                <p className="text-sm text-muted-foreground">
-                  No se han podido cargar los negocios.
-                </p>
-              )}
-
-              {isPending && (
-                <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                  {[0, 1, 2].map((i) => (
-                    <div key={i} className="h-96 animate-pulse rounded-2xl bg-secondary/60" />
-                  ))}
+        {/* Sección 2: descubre, a pantalla completa */}
+        <div className="relative flex min-h-screen flex-col justify-center bg-[oklch(0.14_0.02_60/0.82)] py-20 backdrop-blur-sm">
+          <div className="container-page">
+            <div className="mx-auto w-full max-w-5xl">
+              {/* Categorías del pueblo */}
+              <section className="animate-in fade-in slide-in-from-bottom-2 text-primary-foreground duration-700">
+                <p className="eyebrow text-terracotta">Descubre</p>
+                <h2 className="mt-3 font-serif text-3xl font-semibold leading-[1.05] sm:text-4xl">
+                  ¿Qué quieres descubrir en {pueblo}?
+                </h2>
+                <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                  {categorias.map((c) => {
+                    const contenido = (
+                      <>
+                        <img
+                          src={c.name === "Fotos" ? (fotos[0] ?? c.img) : c.img}
+                          alt={c.name}
+                          width={900}
+                          height={1200}
+                          loading="lazy"
+                          className="size-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
+                        />
+                        <span className="absolute inset-0 bg-[linear-gradient(to_top,oklch(0.14_0.02_60/0.85),transparent_50%)]" />
+                        <span className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-2 p-4 sm:p-5">
+                          <span className="font-serif text-lg font-semibold text-primary-foreground">
+                            {c.name}
+                          </span>
+                          <ArrowUpRight className="size-4 shrink-0 translate-y-1 text-primary-foreground opacity-0 transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100" />
+                        </span>
+                      </>
+                    );
+                    const cls =
+                      "group relative block aspect-square overflow-hidden rounded-xl sm:aspect-[4/3]";
+                    return c.name === "Fotos" ? (
+                      <button
+                        key={c.name}
+                        type="button"
+                        onClick={() => lightbox.open(0)}
+                        className={`${cls} text-left`}
+                      >
+                        {contenido}
+                      </button>
+                    ) : (
+                      <Link
+                        key={c.name}
+                        to="/categoria/$categoria"
+                        params={{ categoria: c.name }}
+                        search={{ pueblo }}
+                        className={cls}
+                      >
+                        {contenido}
+                      </Link>
+                    );
+                  })}
                 </div>
-              )}
 
-              {!isPending && !isError && negocios.length === 0 && (
-                <p className="text-sm text-muted-foreground">
-                  Todavía no hay negocios registrados en "{pueblo}". ¡Vuelve pronto!
-                </p>
-              )}
-
-              {!isPending && !isError && negocios.length > 0 && (
-                <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                  {negocios.map((n, i) => (
-                    <NegocioCard key={n.id} n={n} delay={i * 60} accent={acento} />
-                  ))}
-                </div>
-              )}
+                {fotos.length > 0 && (
+                  <Lightbox
+                    imagenes={fotos}
+                    alt={pueblo}
+                    index={lightbox.index}
+                    onIndexChange={lightbox.open}
+                  />
+                )}
+              </section>
             </div>
           </div>
         </div>
