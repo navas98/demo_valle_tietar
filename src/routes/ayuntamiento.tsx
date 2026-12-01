@@ -46,6 +46,7 @@ import {
   actualizarFicha,
   actualizarMunicipio,
   borrarFicha,
+  borrarArchivosFotos,
   subirFotosFicha,
   crearFicha,
   fetchFichasMunicipio,
@@ -581,6 +582,19 @@ function FormFicha({
         // El tipo y el municipio no se cambian al editar: lo ligan a rutas y permisos.
         const { tipo: _t, municipio_responsable_id: _m, ...resto } = datos;
         await actualizarFicha(ficha.id, resto);
+        const retiradas = ficha.fotos.filter((url) => !datos.fotos.includes(url));
+        try {
+          const conservadas = await borrarArchivosFotos(retiradas);
+          if (conservadas > 0) {
+            toast.info(
+              "Algunos archivos se conservaron en Storage porque siguen en uso o no se pudieron borrar.",
+            );
+          }
+        } catch {
+          toast.warning(
+            "Se han quitado las fotos de la ficha, pero no se ha podido borrar el archivo de Storage.",
+          );
+        }
       } else {
         await crearFicha(datos);
       }
@@ -747,6 +761,10 @@ function FormFicha({
               <h3 id="fotos-guardadas" className="text-sm font-medium">
                 Fotos de la ficha
               </h3>
+              <p className="text-xs text-muted-foreground">
+                Las fotos que quites se borrarán de Storage al guardar si ninguna otra ficha las
+                usa.
+              </p>
               <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                 {fotosGuardadas.map(({ id, url }, indice) => (
                   <li

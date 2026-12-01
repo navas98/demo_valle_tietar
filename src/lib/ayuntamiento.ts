@@ -146,3 +146,22 @@ export async function subirFotosFicha(municipioId: string, archivos: File[]): Pr
 
   return subidas.map((ruta) => bucket.getPublicUrl(ruta).data.publicUrl);
 }
+
+export async function borrarArchivosFotos(urls: string[]): Promise<number> {
+  const bucket = valleClient.storage.from("fotos-fichas");
+  const prefijo = bucket.getPublicUrl("").data.publicUrl;
+  const rutas = [
+    ...new Set(
+      urls.flatMap((url) => {
+        if (!url.startsWith(prefijo)) return [];
+        const ruta = url.slice(prefijo.length).split(/[?#]/, 1)[0] ?? "";
+        return /^[a-f0-9-]+\/[a-f0-9-]+\.(jpg|png|webp)$/i.test(ruta) ? [ruta] : [];
+      }),
+    ),
+  ];
+  if (!rutas.length) return 0;
+
+  const { data, error } = await bucket.remove(rutas);
+  if (error) throw error;
+  return rutas.length - data.length;
+}
