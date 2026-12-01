@@ -16,10 +16,11 @@ export const TIPOS_FICHA = [
   { value: "alojamiento", label: "Alojamiento", categoria: "Dormir" },
   { value: "comercio", label: "Comercio", categoria: "Comercio local" },
   { value: "parque", label: "Parque", categoria: "Naturaleza" },
+  { value: "ruta", label: "Ruta", categoria: "Naturaleza" },
   { value: "actividad", label: "Actividad", categoria: "Qué hacer" },
 ] as const;
 
-export type TipoFicha = (typeof TIPOS_FICHA)[number]["value"] | "ruta";
+export type TipoFicha = (typeof TIPOS_FICHA)[number]["value"];
 
 export type Ficha = {
   id: string;

@@ -538,7 +538,6 @@ function FormFicha({
   onCerrar: () => void;
   onGuardada: () => void;
 }) {
-  const esRuta = ficha?.tipo === "ruta";
   const [tipo, setTipo] = useState<string>(ficha?.tipo ?? "restaurante");
   const [publicada, setPublicada] = useState(ficha?.publicada ?? false);
   const [fotosGuardadas, setFotosGuardadas] = useState(() =>
@@ -815,9 +814,9 @@ function FormFicha({
             <Textarea id="fotos" name="fotos" rows={3} placeholder="https://…" />
           </div>
 
-          {esRuta && (
+          {tipo === "ruta" && (
             <p className="text-xs text-muted-foreground">
-              Los pueblos por los que pasa la ruta no se pueden cambiar desde este panel.
+              Al crear la ruta, se vincula al municipio responsable. Los demás pueblos se pueden añadir desde Supabase.
             </p>
           )}
 
