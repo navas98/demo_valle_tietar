@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Session } from "@supabase/supabase-js";
 import { toast } from "sonner";
-import { Eye, EyeOff, LogOut, Pencil, Plus, Trash2 } from "lucide-react";
+import { Eye, EyeOff, LogOut, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { useAccesoValle } from "@/lib/accesoValle";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -354,11 +354,16 @@ function InfoPueblo({ municipio, onGuardado }: { municipio: Municipio; onGuardad
   );
 }
 
+function normalizarBusqueda(texto: string) {
+  return texto.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+}
+
 function Fichas({ municipio, userId }: { municipio: Municipio; userId: string }) {
   const qc = useQueryClient();
   const clave = ["ayto", "fichas", userId, municipio.id];
   const [editando, setEditando] = useState<Ficha | "nueva" | null>(null);
   const [aBorrar, setABorrar] = useState<Ficha | null>(null);
+  const [busqueda, setBusqueda] = useState("");
 
   const fichas = useQuery({ queryKey: clave, queryFn: () => fetchFichasMunicipio(municipio.id) });
   const refrescar = () =>
@@ -384,6 +389,14 @@ function Fichas({ municipio, userId }: { municipio: Municipio; userId: string })
   });
 
   const lista = fichas.data ?? [];
+  const consulta = normalizarBusqueda(busqueda.trim());
+  const resultados = consulta
+    ? lista.filter((ficha) =>
+        [ficha.nombre, ficha.categoria].some((campo) =>
+          normalizarBusqueda(campo).includes(consulta),
+        ),
+      )
+    : lista;
 
   return (
     <div className="grid gap-5">
@@ -407,8 +420,31 @@ function Fichas({ municipio, userId }: { municipio: Municipio; userId: string })
         </p>
       )}
 
+      {fichas.isSuccess && lista.length > 0 && (
+        <div className="grid max-w-md gap-2">
+          <Label htmlFor="buscar-fichas">Buscar fichas</Label>
+          <div className="relative">
+            <Search
+              aria-hidden="true"
+              className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+            />
+            <Input
+              id="buscar-fichas"
+              type="search"
+              placeholder="Nombre o categoría"
+              value={busqueda}
+              onChange={(event) => setBusqueda(event.target.value)}
+              className="bg-card pl-9 text-card-foreground"
+            />
+          </div>
+          <p role="status" className="text-sm text-primary-foreground/80">
+            {consulta && `${resultados.length} de ${lista.length} fichas`}
+          </p>
+        </div>
+      )}
+
       <ul className="grid gap-3">
-        {lista.map((f) => (
+        {resultados.map((f) => (
           <li
             key={f.id}
             className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-4 text-card-foreground"
@@ -448,9 +484,11 @@ function Fichas({ municipio, userId }: { municipio: Municipio; userId: string })
             </div>
           </li>
         ))}
-        {!fichas.isLoading && lista.length === 0 && (
+        {fichas.isSuccess && resultados.length === 0 && (
           <li className="rounded-xl border border-dashed border-primary-foreground/30 p-8 text-center text-sm text-primary-foreground/70">
-            Todavía no hay fichas. Crea la primera con «Nueva ficha».
+            {consulta && lista.length > 0
+              ? "No hay fichas que coincidan con la búsqueda."
+              : "Todavía no hay fichas. Crea la primera con «Nueva ficha»."}
           </li>
         )}
       </ul>
