@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Session } from "@supabase/supabase-js";
 import { toast } from "sonner";
-import { Eye, EyeOff, LogOut, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { Eye, EyeOff, LogOut, Pencil, Plus, Search, Trash2, X } from "lucide-react";
 import { useAccesoValle } from "@/lib/accesoValle";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -540,6 +540,9 @@ function FormFicha({
   const esRuta = ficha?.tipo === "ruta";
   const [tipo, setTipo] = useState<string>(ficha?.tipo ?? "restaurante");
   const [publicada, setPublicada] = useState(ficha?.publicada ?? false);
+  const [fotosGuardadas, setFotosGuardadas] = useState(() =>
+    (ficha?.fotos ?? []).map((url, id) => ({ id, url })),
+  );
 
   const guardar = useMutation({
     mutationFn: async (f: FormData) => {
@@ -551,10 +554,13 @@ function FormFicha({
         direccion: textoONulo(f.get("direccion")),
         lat: numeroONulo(f.get("lat")),
         lng: numeroONulo(f.get("lng")),
-        fotos: String(f.get("fotos") ?? "")
-          .split("\n")
-          .map((l) => l.trim())
-          .filter(Boolean),
+        fotos: [
+          ...fotosGuardadas.map(({ url }) => url),
+          ...String(f.get("fotos") ?? "")
+            .split("\n")
+            .map((linea) => linea.trim())
+            .filter(Boolean),
+        ],
         horario: textoONulo(f.get("horario")),
         web: textoONulo(f.get("web")),
         telefono: textoONulo(f.get("telefono")),
@@ -736,6 +742,41 @@ function FormFicha({
             </div>
           )}
 
+          {fotosGuardadas.length > 0 && (
+            <section aria-labelledby="fotos-guardadas" className="grid gap-2">
+              <h3 id="fotos-guardadas" className="text-sm font-medium">
+                Fotos de la ficha
+              </h3>
+              <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                {fotosGuardadas.map(({ id, url }, indice) => (
+                  <li
+                    key={id}
+                    className="relative overflow-hidden rounded-lg border border-border bg-muted"
+                  >
+                    <img
+                      src={url}
+                      alt={`Foto ${indice + 1} de la ficha`}
+                      loading="lazy"
+                      className="aspect-square w-full object-cover"
+                    />
+                    <Button
+                      type="button"
+                      size="icon"
+                      variant="secondary"
+                      className="absolute right-2 top-2 size-8 rounded-full shadow"
+                      aria-label={`Quitar foto ${indice + 1}`}
+                      disabled={guardar.isPending}
+                      onClick={() =>
+                        setFotosGuardadas((fotos) => fotos.filter((foto) => foto.id !== id))
+                      }
+                    >
+                      <X aria-hidden="true" />
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
           <div className="grid gap-2">
             <Label htmlFor="archivos-fotos">Subir fotos</Label>
             <Input
@@ -752,14 +793,8 @@ function FormFicha({
             </p>
           </div>
           <div className="grid gap-2">
-            <Label htmlFor="fotos">Enlaces de fotos (uno por línea)</Label>
-            <Textarea
-              id="fotos"
-              name="fotos"
-              rows={3}
-              placeholder="https://…"
-              defaultValue={ficha?.fotos.join("\n") ?? ""}
-            />
+            <Label htmlFor="fotos">Añadir fotos por enlace (uno por línea)</Label>
+            <Textarea id="fotos" name="fotos" rows={3} placeholder="https://…" />
           </div>
 
           {esRuta && (
